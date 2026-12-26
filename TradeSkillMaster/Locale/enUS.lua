@@ -602,3 +602,6 @@ L["You cannot use %s as part of this custom price."] = true
 L["You currently don't have any groups setup. Type '/tsm' and click on the 'TradeSkillMaster Groups' button to setup TSM groups."] = true
 L["You have closed the bankui. Use '/tsm bankui' to view again."] = true
 L["You have successfully completed this guide. If you require further assistance, visit out our website:"] = true
+L["Prints SQLite storage row counts for TSM module data."] = true
+L["Prints the most recent TSM error and stack trace."] = true
+L["No TSM errors are recorded."] = true

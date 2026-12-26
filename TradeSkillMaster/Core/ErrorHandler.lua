@@ -291,7 +291,12 @@ local function TSMErrorHandler(msg)
 	tinsert(TSMERRORLOG, errorMessage)
 	if not isErrorFrameVisible then
 		TSM:Print(L["Looks like TradeSkillMaster has encountered an error. Please help the author fix this error by following the instructions shown."])
-		ShowError(errorMessage)
+		-- The error window needs the design and GUI; errors during early
+		-- initialization (for example an AceLocale missing-key report) must not
+		-- try to build it, or they would abort addon registration.
+		if TSM.db and TSM.designDefaults then
+			ShowError(errorMessage)
+		end
 	elseif isErrorFrameVisible == true then
 		TSM:Print(L["Additional error suppressed"])
 		isErrorFrameVisible = 1

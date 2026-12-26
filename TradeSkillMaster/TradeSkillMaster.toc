@@ -11,6 +11,7 @@
 
 #@no-lib-strip@
 Libs\LibStub\LibStub.lua
+Libs\LibSQLite-1.0\LibSQLite-1.0.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
 Libs\AceAddon-3.0\AceAddon-3.0.xml
 Libs\AceGUI-3.0\AceGUI-3.0.xml
@@ -52,6 +53,7 @@ TradeSkillMaster.lua
 ## Delay functions must be loaded first
 Util\Delay.lua
 
+Core\ModuleStore.lua
 Core\Templates.xml
 Core\ErrorHandler.lua
 Core\Events.lua

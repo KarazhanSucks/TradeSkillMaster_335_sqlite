@@ -56,6 +56,8 @@ local savedDBDefaults = {
 
 -- Called once the player has loaded WOW.
 function TSM:OnInitialize()
+	TSM_ModuleStore:Restore("TradeSkillMaster_AccountingDB", "Accounting")
+
 	-- load the savedDB into TSM.db
 	TSM.db = LibStub:GetLibrary("AceDB-3.0"):New("TradeSkillMaster_AccountingDB", savedDBDefaults, true)
 

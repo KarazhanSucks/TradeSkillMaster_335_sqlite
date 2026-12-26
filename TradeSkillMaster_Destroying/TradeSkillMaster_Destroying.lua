@@ -38,6 +38,8 @@ function TSM:OnInitialize()
 		TSM[moduleName] = module
 	end
 	
+	TSM_ModuleStore:Restore("TradeSkillMaster_DestroyingDB", "Destroying")
+
 	-- load the savedDB into TSM.db
 	TSM.db = LibStub:GetLibrary("AceDB-3.0"):New("TradeSkillMaster_DestroyingDB", savedDBDefaults, true)
 

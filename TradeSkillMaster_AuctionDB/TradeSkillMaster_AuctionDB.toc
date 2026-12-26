@@ -24,6 +24,7 @@ Locale\ptBR.lua
 TradeSkillMaster_AuctionDB.lua
 AppData.lua
 Modules\data.lua
+Modules\Storage.lua
 Modules\Scanning.lua
 Modules\GUI.lua
 Modules\config.lua

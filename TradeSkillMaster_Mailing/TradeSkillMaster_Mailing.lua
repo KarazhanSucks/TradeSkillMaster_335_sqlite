@@ -43,6 +43,8 @@ local savedDBDefaults = {
 }
 
 function TSM:OnEnable()
+	TSM_ModuleStore:Restore("TradeSkillMaster_MailingDB", "Mailing")
+
 	-- load the savedDB into TSM.db
 	TSM.db = LibStub:GetLibrary("AceDB-3.0"):New("TradeSkillMaster_MailingDB", savedDBDefaults, true)
 	

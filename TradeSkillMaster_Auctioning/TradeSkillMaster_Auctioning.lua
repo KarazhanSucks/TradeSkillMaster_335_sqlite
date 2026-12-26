@@ -39,6 +39,8 @@ local savedDBDefaults = {
 
 -- Addon loaded
 function TSM:OnInitialize()
+	TSM_ModuleStore:Restore("TradeSkillMaster_AuctioningDB", "Auctioning")
+
 	-- load the savedDB into TSM.db
 	TSM.db = LibStub:GetLibrary("AceDB-3.0"):New("TradeSkillMaster_AuctioningDB", savedDBDefaults, true)
 

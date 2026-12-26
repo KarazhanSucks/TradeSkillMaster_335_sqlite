@@ -56,6 +56,8 @@ function TSM:OnInitialize()
 		TSM[moduleName] = module
 	end
 
+	TSM_ModuleStore:Restore("TradeSkillMaster_ItemTrackerDB", "ItemTracker")
+
 	-- load the saved variables table into TSM.db
 	TSM.db = LibStub:GetLibrary("AceDB-3.0"):New("TradeSkillMaster_ItemTrackerDB", savedDBDefaults, true)
 	TSM.characters = TSM.db.realm.characters

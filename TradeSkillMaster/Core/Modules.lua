@@ -340,6 +340,20 @@ function Modules:ChatCommand(input)
 	if cmd == "" then
 		TSMAPI:OpenFrame()
 		TSMAPI:SelectIcon("TradeSkillMaster", L["TSM Status / Options"])
+	elseif cmd == "lasterror" then
+		-- Registered independently of the core module so it still works when
+		-- core registration failed during initialization.
+		if TSM.PrintLastError then
+			TSM:PrintLastError()
+		else
+			TSM:Print(L["No TSM errors are recorded."])
+		end
+	elseif cmd == "storestatus" then
+		if TSM_ModuleStore and TSM_ModuleStore.PrintStatus then
+			TSM_ModuleStore:PrintStatus()
+		else
+			TSM:Print("SQLite module store is not loaded.")
+		end
 	else
 		local foundCmd
 		for _, obj in pairs(moduleObjects) do

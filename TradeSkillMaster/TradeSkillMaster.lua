@@ -14,6 +14,25 @@ TSM = LibStub("AceAddon-3.0"):NewAddon(TSM, "TradeSkillMaster", "AceEvent-3.0", 
 TSM.moduleObjects = {}
 TSM.moduleNames = {}
 
+-- Fallback if Core/ModuleStore.lua is missing from a mixed install. The real
+-- file replaces every method below when it loads; this only keeps TSM usable
+-- (with default settings and a clear message) instead of failing to start.
+if not TSM_ModuleStore then
+	TSM_ModuleStore = {
+		Initialize = function()
+			TSM:Print("SQLite module store is not loaded; module settings will not persist. Reinstall all TSM addon folders.")
+		end,
+		Restore = function() return 0 end,
+		IsActive = function() return false end,
+		GetDBPath = function() return "" end,
+		PrintStatus = function(self) self:Initialize() end,
+		SaveAndClearModule = function() return false, "module store not loaded" end,
+		SaveAllAndClear = function() return false end,
+		SaveAll = function() return false end,
+		Shutdown = function() end,
+	}
+end
+
 local L = LibStub("AceLocale-3.0"):GetLocale("TradeSkillMaster") -- loads the localization table
 TSM._version = GetAddOnMetadata("TradeSkillMaster", "Version") -- current version of the addon
 local LSM = LibStub("LibSharedMedia-3.0")  -- load the SharedMedia library
@@ -138,6 +157,22 @@ function TSM:OnInitialize()
 	TSM.moduleObjects = nil
 	TSM.moduleNames = nil
 
+	-- Restore any missing module sections from SQLite. A storage failure must
+	-- never stop TSM from opening; report it and continue with whatever data
+	-- loaded from SavedVariables.
+	local ok, err = pcall(TSM_ModuleStore.Initialize, TSM_ModuleStore)
+	if not ok then
+		TSM:Print("Module store initialization failed: " .. tostring(err))
+	end
+	ok, err = pcall(TSM_ModuleStore.Restore, TSM_ModuleStore, "TradeSkillMasterAppDB", "AppData")
+	if not ok then
+		TSM:Print("Module store could not restore AppData: " .. tostring(err))
+	end
+	ok, err = pcall(TSM_ModuleStore.Restore, TSM_ModuleStore, "TradeSkillMasterDB", "Core")
+	if not ok then
+		TSM:Print("Module store could not restore Core: " .. tostring(err))
+	end
+
 	-- load the savedDB into TSM.db
 	TSM.db = LibStub:GetLibrary("AceDB-3.0"):New("TradeSkillMasterDB", savedDBDefaults, true)
 	TSM.db:RegisterCallback("OnProfileChanged", TSM.UpdateModuleProfiles)
@@ -157,8 +192,14 @@ function TSM:OnInitialize()
 		TSM[name] = module
 	end
 
-	-- TSM core must be registered as a module just like the modules
-	TSM:RegisterModule()
+	-- TSM core must be registered as a module just like the modules. If this
+	-- fails (for example because of a malformed legacy table or a missing
+	-- localization entry), keep initializing so the window and the module
+	-- commands still work; /tsm lasterror reports the cause.
+	ok, err = pcall(TSM.RegisterModule, TSM)
+	if not ok then
+		TSM:Print("Core module registration failed: " .. tostring(err))
+	end
 
 	-- create account key for multi-account syncing if necessary
 	TSM.db.realm.accountKey = TSM.db.realm.accountKey or (GetRealmName() .. random(time()))
@@ -294,6 +335,8 @@ function TSM:RegisterModule()
 		{ key = "bankui", label = L["Toggles the bankui"], callback = "toggleBankUI" },
 		{ key = "sources", label = L["Prints out the available price sources for use in custom price boxes."], callback = "PrintPriceSources" },
 		{ key = "price", label = L["Allows for testing of custom prices."], callback = "TestPriceSource" },
+		{ key = "storestatus", label = L["Prints SQLite storage row counts for TSM module data."], callback = function() TSM_ModuleStore:PrintStatus() end },
+		{ key = "lasterror", label = L["Prints the most recent TSM error and stack trace."], callback = function() TSM:PrintLastError() end },
 		{ key = "assist", label = L["Opens the TradeSkillMaster Assistant window."], callback = "Assistant:Open" },
 	}
 
@@ -304,6 +347,19 @@ function TSM:RegisterModule()
 	TSM.sync = { callback = "SyncCallback" }
 
 	TSMAPI:NewModule(TSM)
+end
+
+--- Prints the latest TSM error in chat-sized chunks. Used by /tsm lasterror so
+-- the full stack can be copied without opening the error frame.
+function TSM:PrintLastError()
+	local err = TSMERRORLOG and TSMERRORLOG[#TSMERRORLOG]
+	if not err then
+		TSM:Print(L["No TSM errors are recorded."])
+		return
+	end
+	for i = 1, #err, 200 do
+		TSM:Print(strsub(err, i, i + 199))
+	end
 end
 
 function TSM:OnTSMDBShutdown()

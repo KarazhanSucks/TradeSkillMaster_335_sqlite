@@ -45,6 +45,8 @@ function TSM:OnEnable()
 		TSM[name] = module
 	end
 
+	TSM_ModuleStore:Restore("TradeSkillMaster_WarehousingDB", "Warehousing")
+
 	-- load the saved variables table into TSM.db
 	TSM.db = LibStub:GetLibrary("AceDB-3.0"):New("TradeSkillMaster_WarehousingDB", savedDBDefaults, true)
 	

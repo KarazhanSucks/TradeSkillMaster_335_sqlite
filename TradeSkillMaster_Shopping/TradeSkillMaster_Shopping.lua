@@ -37,6 +37,8 @@ local savedDBDefaults = {
 }
 
 function TSM:OnInitialize()
+	TSM_ModuleStore:Restore("TradeSkillMaster_ShoppingDB", "Shopping")
+
 	TSM.db = LibStub("AceDB-3.0"):New("TradeSkillMaster_ShoppingDB", savedDBDefaults)
 
 	for name, module in pairs(TSM.modules) do

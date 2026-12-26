@@ -1,0 +1,6 @@
+# Keep text files in the repository and in the working tree with LF endings.
+* text=auto eol=lf
+
+# Windows scripts keep their native CRLF endings.
+*.bat text eol=crlf
+*.cmd text eol=crlf

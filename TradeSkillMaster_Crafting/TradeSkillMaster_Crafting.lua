@@ -56,6 +56,8 @@ function TSM:OnEnable()
 		TSM[moduleName] = module
 	end
 
+	TSM_ModuleStore:Restore("TradeSkillMaster_CraftingDB", "Crafting")
+
 	-- load the savedDB into TSM.db
 	TSM.db = LibStub:GetLibrary("AceDB-3.0"):New("TradeSkillMaster_CraftingDB", savedDBDefaults, true)
 	-- migrate legacy hand-typed mat cost methods to new checkbox-driven system

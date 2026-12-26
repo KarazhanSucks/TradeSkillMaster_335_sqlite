@@ -158,7 +158,7 @@ function Data:ProcessData(scanData, groupItems, verifyNewAlgorithm)
 			if TSM.data[itemID] then  -- If we have existing data for this item.
 				TSM:DecodeItemData(itemID)
 				TSM.data[itemID].minBuyout = nil  -- Erase its stored minBuyout value.
-				TSM:EncodeItemData(itemID)
+				TSM_Storage:QueueItem(itemID, TSM.data[itemID])
 			end
 		end
 	else
@@ -167,7 +167,7 @@ function Data:ProcessData(scanData, groupItems, verifyNewAlgorithm)
 		for itemID, data in pairs(TSM.data) do
 			TSM:DecodeItemData(itemID)
 			data.minBuyout = nil  -- Directly updates TSM.data[itemID] via reference.
-			TSM:EncodeItemData(itemID)
+			TSM_Storage:QueueItem(itemID, data)
 		end
 	end
 
@@ -193,6 +193,7 @@ function Data:ProcessData(scanData, groupItems, verifyNewAlgorithm)
 			if index > #scanDataList then
 				TSMAPI:CancelFrame("adbProcessDelay")
 				TSM.processingData = nil
+				TSM_Storage:Flush()
 				break
 			end
 
@@ -324,9 +325,7 @@ function Data:ProcessData(scanData, groupItems, verifyNewAlgorithm)
 				TSM.data[itemID].minBuyout = data.minBuyout > 0 and data.minBuyout or nil
 				TSM.data[itemID].quantity = data.quantity  -- Counts all items of all stacks.
 				Data:UpdateMarketValue(TSM.data[itemID])
-
-				-- Update our archived, encoded representation of this item's data.
-				TSM:EncodeItemData(itemID)
+				TSM_Storage:QueueItem(itemID, TSM.data[itemID])
 			end
 
 			-- Update our processing-index to point at the next item.

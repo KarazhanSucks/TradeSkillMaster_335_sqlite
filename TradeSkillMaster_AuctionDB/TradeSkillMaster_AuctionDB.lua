@@ -46,6 +46,8 @@ local savedDBDefaults = {
 
 -- Called once the player has loaded WOW.
 function TSM:OnInitialize()
+	TSM_ModuleStore:Restore("TradeSkillMaster_AuctionDBDB", "AuctionDB")
+
 	-- load the savedDB into TSM.db
 	TSM.db = LibStub:GetLibrary("AceDB-3.0"):New("TradeSkillMaster_AuctionDBDB", savedDBDefaults, true)
 
@@ -57,9 +59,38 @@ function TSM:OnInitialize()
 	-- register this module with TSM
 	TSM:RegisterModule()
 	TSM.db.realm.time = 10 -- because AceDB won't save if we don't do this...
-	
+
 	TSM.data = {}
-	TSM:Deserialize(TSM.db.realm.scanData, TSM.data)
+
+	local function OnStorageReady(available, err)
+		if not available then
+			TSM:Print("AuctionDB: SQLite is required but unavailable (" .. tostring(err) ..
+				"). Install wow_sqlite.dll and reload.")
+			return
+		end
+
+		local converted = TSM_Storage:ConvertFromSavedVariables()
+		if not converted then
+			TSM:Print("AuctionDB: SQLite import failed; the legacy scanData was not cleared.")
+			return
+		end
+
+		TSM.data = {}
+		local ok, countOrErr = TSM_Storage:LoadInto(TSM.data)
+		if not ok then
+			TSM:Print("AuctionDB: SQLite load failed: " .. tostring(countOrErr))
+			return
+		end
+
+		-- App data (if any is pending) still needs to be applied; ProcessAppData
+		-- updates TSM.data and queues the result for SQLite.
+		for itemID in pairs(TSM.db.realm.appData) do
+			TSM:ProcessAppData(itemID)
+		end
+		TSM:Print(format("AuctionDB: using SQLite storage (%d items).", countOrErr))
+	end
+
+	TSM_Storage:Initialize(OnStorageReady)
 end
 
 -- registers this module with TSM by first setting all fields and then calling TSMAPI:NewModule().
@@ -93,55 +124,6 @@ function TSM:RegisterModule()
 	TSMAPI:NewModule(TSM)
 end
 
-function TSM:LoadAuctionData()
-	local function LoadDataThread(self, itemIDs)
-		-- process new items first
-		for itemID in pairs(TSM.db.realm.appData) do
-			if not TSM.data[itemID] then
-				TSM:DecodeItemData(itemID)
-				TSM:ProcessAppData(itemID)
-				TSM:EncodeItemData(itemID)
-			end
-			self:Yield()
-		end
-		
-		local currentDay = TSM.Data:GetDay()
-		for _, itemID in ipairs(itemIDs) do
-			TSM:DecodeItemData(itemID)
-			TSM:ProcessAppData(itemID)
-			if type(TSM.data[itemID].scans) == "table" then
-				local temp = {}
-				for i=0, 14 do
-					if i <= TSM.MAX_AVG_DAY then
-						temp[currentDay-i] = TSM.Data:ConvertScansToAvg(TSM.data[itemID].scans[currentDay-i])
-					else
-						local dayScans = TSM.data[itemID].scans[currentDay-i]
-						if type(dayScans) == "table" then
-							if dayScans.avg then
-								temp[currentDay-i] = dayScans.avg
-							else
-								-- old method
-								temp[currentDay-i] = TSM.Data:GetAverage(dayScans)
-							end
-						elseif type(dayScans) == "number" then
-							temp[currentDay-i] = dayScans
-						end
-					end
-				end
-				TSM.data[itemID].scans = temp
-			end
-			TSM:EncodeItemData(itemID)
-			self:Yield()
-		end
-	end
-	
-	local itemIDs = {}
-	for itemID in pairs(TSM.data) do
-		tinsert(itemIDs, itemID)
-	end
-	TSMAPI.Threading:Start(LoadDataThread, 0.1, nil, itemIDs)
-end
-
 function TSM:ProcessAppData(itemID)
 	if not TSM.db.realm.appData[itemID] then return end
 	
@@ -172,6 +154,7 @@ function TSM:ProcessAppData(itemID)
 		end
 	end
 	TSM.Data:UpdateMarketValue(dbData)
+	TSM_Storage:QueueItem(itemID, dbData)
 	TSM.db.realm.appData[itemID] = nil
 end
 
@@ -233,8 +216,6 @@ function TSM:OnEnable()
 
 		TSM.AppData = nil
 	end
-
-	TSM:LoadAuctionData()
 end
 
 function TSM:OnTSMDBShutdown()
@@ -473,6 +454,7 @@ function TSM:Reset()
 			for i in pairs(TSM.data) do
 				TSM.data[i] = nil
 			end
+			TSM_Storage:Reset()
 			TSM:Print(L["Reset Data"])
 		end,
 		OnCancel = false,
@@ -618,6 +600,14 @@ local function decodeScans(rope)
 end
 
 function TSM:Serialize()
+	-- After conversion the database is the only live store; do not keep writing
+	-- the legacy scanData string. The original string was archived in SQLite.
+	if TSM_Storage:IsActive() then
+		TSM_Storage:Flush()
+		TSM.db.realm.scanData = ""
+		return
+	end
+
 	local results = {}
 	for itemID, data in pairs(TSM.data) do
 		if not data.encoded then
@@ -694,6 +684,21 @@ end
 function TSM:GetOppositeFactionData()
 	-- For cross-faction servers, data is shared, so return current data
 	local result = {}
+	if TSM_Storage:IsActive() then
+		-- The legacy scanData string is cleared while SQLite is the store; the
+		-- shared data is whatever was loaded from the database.
+		for itemID, data in pairs(TSM.data) do
+			TSM:DecodeItemData(itemID)
+			result[itemID] = {
+				marketValue = data.marketValue,
+				minBuyout = data.minBuyout,
+				quantity = data.quantity,
+				lastScan = data.lastScan,
+				scans = data.scans and CopyTable(data.scans) or nil,
+			}
+		end
+		return result
+	end
 	TSM:Deserialize(TSM.db.realm.scanData, result, true)
 	return result
 end
