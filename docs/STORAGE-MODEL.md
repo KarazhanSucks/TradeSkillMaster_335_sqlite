@@ -495,9 +495,11 @@ mechanisms are independent:
   cleared during conversion.
 - Losing `tsm_modules.db` loses every other module's data. The raw
   SavedVariables tables are empty after a successful save/clear cycle.
-- Before the first conversion, keep a copy of
-  `WTF/Account/<ACCOUNT>/SavedVariables/TradeSkillMaster*.lua`. That is the
-  only rollback source for pre-SQLite data.
+- **Before swapping to this fork**, close the game and keep a copy of
+  `WTF/Account/<ACCOUNT>/SavedVariables/TradeSkillMaster*.lua`. The first login
+  imports those files into SQLite and the first successful save clears them, so
+  this copy is the only way back to your pre-SQLite data. To roll back, restore
+  the SavedVariables files and delete `WTF/TradeSkillMaster_335_sqlite/`.
 - To inspect data:
 
 ```

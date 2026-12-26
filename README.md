@@ -9,6 +9,13 @@ including cross-faction realm storage, AuctionDB price analytics and the
 Accounting/Crafting fixes from the maintained forks, plus a SQLite storage
 layer for AuctionDB scan history and every other TSM module table.
 
+> **Back up your SavedVariables first.** On first login this build imports your
+> existing TSM data into SQLite and, after the first successful save, clears
+> the SavedVariables tables. Before swapping to this fork, close the game and
+> copy `WTF\Account\<Account>\SavedVariables\TradeSkillMaster*.lua` somewhere
+> safe. If anything goes wrong, restore those files and delete the `.db` files
+> in `WTF\TradeSkillMaster_335_sqlite\` to return to your previous setup.
+
 ## Modules
 
 | Folder | Purpose |
@@ -42,9 +49,9 @@ layer for AuctionDB scan history and every other TSM module table.
   the Lua tables are imported into SQLite, and after the first successful save
   TSM stops importing them. The first logout writes empty `.lua` files (the
   client still creates them from the TOC declarations), and later logouts have
-  no SavedVariables data to write. Back up `WTF/TradeSkillMaster_335_sqlite/`.
-  If the bridge registers after login, run `/reload` once before playing; the
-  addon prints a message if that is needed.
+  no SavedVariables data to write. Once SQLite is in use, keep backups of
+  `WTF/TradeSkillMaster_335_sqlite/`. If the bridge registers after login, run
+  `/reload` once before playing; the addon prints a message if that is needed.
 
 The addon ships `LibSQLite-1.0`; the DLL itself comes from the companion
 client-mod project [wow335a_extensions](https://github.com/KarazhanSucks/wow335a_extensions)
@@ -64,20 +71,21 @@ remains per faction and realm.
 
 ## Installation
 
-1. Copy every addon folder in this repository into `Interface\AddOns\` in your
-   3.3.5a client.
-2. Install the native SQLite plugin from
+1. Close the game and back up `WTF\Account\<Account>\SavedVariables\TradeSkillMaster*.lua`.
+2. Replace your existing TSM addon folders in `Interface\AddOns\` with the
+   addon folders from this repository.
+3. Install the native SQLite plugin from
    [wow335a_extensions](https://github.com/KarazhanSucks/wow335a_extensions):
    copy `wow_sqlite.dll` and `wow_sqlite.ini` next to `Wow.exe` and add
    `wow_sqlite = wow_sqlite.dll` under `[plugins]` in `plugins.ini`.
-3. Restart the client (or `/reload`).
-4. Type `/tsm` for the main window, `/tsm sources` for the available price
+4. Restart the client (or `/reload`).
+5. Type `/tsm` for the main window, `/tsm sources` for the available price
    sources, and `/tsm storestatus` to inspect the SQLite module store.
    `/tsm lasterror` prints the latest recorded TSM error.
 
-Before the first login with this build, back up
-`WTF\Account\<Account>\SavedVariables\TradeSkillMaster*.lua`; that is the only
-rollback source for pre-SQLite data.
+If something goes wrong on the first run, close the game, restore the
+SavedVariables files from step 1, and delete `WTF\TradeSkillMaster_335_sqlite\`
+to undo the conversion and go back to your previous TSM install.
 
 ## Development / tests
 

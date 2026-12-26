@@ -6,6 +6,12 @@ analytics and Accounting/Crafting fixes from the maintained forks.
 
 ## SQLite storage port
 
+> **Back up your SavedVariables before swapping to this fork.** The first login
+> imports `TradeSkillMaster*.lua` into SQLite and the first successful save
+> clears those tables. Keep a copy of
+> `WTF\Account\<Account>\SavedVariables\TradeSkillMaster*.lua`; if anything
+> goes wrong, restore it and delete `WTF\TradeSkillMaster_335_sqlite\`.
+
 - **SQLite is required.** `wow_sqlite.dll` is an installation requirement. Its
   home, loader and plugin configuration are in the companion client-mod
   project <https://github.com/KarazhanSucks/wow335a_extensions>; the addon

@@ -80,6 +80,12 @@ CREATE INDEX item_lookup ON item(item_id);
 
 Runs once per faction, on the first login where SQLite is available.
 
+> **Back up `WTF/Account/<ACCOUNT>/SavedVariables/TradeSkillMaster*.lua`
+> before swapping to this fork.** The conversion imports those files into
+> SQLite and the first successful save clears them. To roll back, close the
+> game, restore the SavedVariables files and delete
+> `WTF/TradeSkillMaster_335_sqlite/`.
+
 1. If `meta["auctiondb_sv_imported:<faction>"]` exists, do nothing.
 2. Else read `TSM.db.realm.scanData`.
    - Empty: write the marker, done.
@@ -102,7 +108,8 @@ session; the next login retries the import.
 After a successful import, `scanData` is empty in SavedVariables and
 `TSM:Serialize` skips the legacy encoder. Deleting the `.db` file loses the
 scan history; there is deliberately no SavedVariables fallback after the
-initial conversion. Back up `WTF/TradeSkillMaster_335_sqlite/`.
+initial conversion. Keep a backup of `WTF/TradeSkillMaster_335_sqlite/` once
+SQLite is in use.
 
 ## 4. New data capture
 
@@ -335,7 +342,8 @@ worth a custom schema yet.
   the other modules are mirrored at logout; they are not incremental until
   their typed tables land.
 - After the initial conversion there is no SavedVariables fallback. The DLL and
-  the SQLite files are required; back up `WTF/TradeSkillMaster_335_sqlite/`.
+  the SQLite files are required; keep a backup of
+  `WTF/TradeSkillMaster_335_sqlite/`.
 - `LoadInto` unpacks every item's history at login. That is comparable to the
   old decoder's work but removes the SavedVariables parse. Lazy per-item
   history loading is a later optimization.
