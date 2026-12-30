@@ -530,7 +530,10 @@ function Options:LoadCrafting(parent)
 end
 
 function Options:UpdateCraftST()
-	if not craftST then return end
+	-- skip the rebuild while the Crafts table isn't on screen (the options
+	-- window is closed or another tab is selected); the craft queue update
+	-- calls this on every refresh and the full rebuild is expensive
+	if not craftST or not craftST:IsVisible() then return end
 	local stData = {}
 	local bagTotal, auctionTotal, otherTotal = TSM.Inventory:GetTotals()
 	for spellID, data in pairs(TSM.db.realm.crafts) do

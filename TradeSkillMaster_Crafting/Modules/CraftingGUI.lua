@@ -248,6 +248,12 @@ function GUI:EventHandler(event, ...)
 				TSM.db.realm.tradeSkills[UnitName("player")][skillName].level = level
 				TSM.db.realm.tradeSkills[UnitName("player")][skillName].maxLevel = maxLevel
 			end
+			-- refresh the profession dropdown text after a skill-up
+			TSMAPI:CreateTimeDelay("craftingSkillLevelRefresh", 0.2, function()
+				if GUI.frame and GUI.frame:IsVisible() and GUI.frame.content and GUI.frame.content.professionsTab then
+					GUI.frame.content.professionsTab:UpdateProfession()
+				end
+			end)
 		elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
 			-- local unit, _, _, _, spellID = ... -- parameter ... doesn't provide spellID in 3.3.5a
 			local unit, spellName = ...
@@ -957,6 +963,16 @@ function GUI:CreateProfessionsTab(parent)
 	local currentSelection
 	local player = UnitName("player")
 	local function UpdateProfession(self)
+		-- sync the saved skill level with the live value before building the dropdown text
+		if not IsTradeSkillLinked() then
+			local liveName, liveLevel, liveMaxLevel = GetTradeSkillLine()
+			local myProfs = TSM.db.realm.tradeSkills[player]
+			if liveName and liveName ~= "UNKNOWN" and myProfs and myProfs[liveName] then
+				myProfs[liveName].level = liveLevel
+				myProfs[liveName].maxLevel = liveMaxLevel
+			end
+		end
+
 		local list = {}
 		for playerName, professionData in pairs(TSM.db.realm.tradeSkills) do
 			for name, data in pairs(professionData) do
@@ -1645,7 +1661,14 @@ function GUI:UpdateProfessionsTabST()
 			end
 
 			local priceText = priceTextCache[spellID]
-			local cost, buyout, profit = TSM.Cost:GetCraftPrices(spellID)		
+			local profitPercent = spellID and priceTextCache[spellID .. "p"]
+			local cost, buyout, profit
+			-- only recompute the craft prices when one of the cached texts is
+			-- missing: GetCraftPrices is expensive and this runs for every
+			-- recipe on every update (this used to hitch after each craft)
+			if spellID and not (priceText and profitPercent) then
+				cost, buyout, profit = TSM.Cost:GetCraftPrices(spellID)
+			end
 			if spellID and not priceText then
 				--local cost, buyout, profit = TSM.Cost:GetCraftPrices(spellID)
 						
@@ -1672,21 +1695,23 @@ function GUI:UpdateProfessionsTabST()
 					end
 				end	
 					
-				if priceText then
-					priceTextCache[spellID] = priceText
-				else
+				if not priceText then
 					priceText = "---"
 				end
+				priceTextCache[spellID] = priceText
 			end
 			
-			local profitPercent = "---"		
-			if profit then
-				profitPercent = profit / cost * 100	
-				if profit < 0 then
-					profitPercent = format("%s%.0f%%|r", "|cffff0000", profitPercent)
-				else
-					profitPercent = format("%s%.0f%%|r", "|cff00ff00", profitPercent)
-				end		
+			if not profitPercent then
+				profitPercent = "---"
+				if profit then
+					profitPercent = profit / cost * 100
+					if profit < 0 then
+						profitPercent = format("%s%.0f%%|r", "|cffff0000", profitPercent)
+					else
+						profitPercent = format("%s%.0f%%|r", "|cff00ff00", profitPercent)
+					end
+				end
+				if spellID then priceTextCache[spellID .. "p"] = profitPercent end
 			end
 			
 			local row = {

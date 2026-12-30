@@ -363,6 +363,13 @@ function TSM:PrintLastError()
 end
 
 function TSM:OnTSMDBShutdown()
+	-- PERF: TSM.appDB is never created in this fork, so everything below is
+	-- thrown away (the write at the end errors on the nil table, which used to
+	-- abort the profile loop only after walking every item of a profile and
+	-- switching profiles through AceDB). Skip the work entirely to keep logout
+	-- fast; if an appDB is ever wired up again this starts running on its own.
+	if not TSM.appDB then return end
+
 	local function GetOperationPrice(module, settingKey, itemString)
 		local operations = TSMAPI:GetItemOperation(itemString, module)
 		local operation = operations and operations[1] ~= "" and operations[1] and TSM.operations[module][operations[1]]
